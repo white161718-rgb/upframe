@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: upframe
+    runtime: python
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn -c gunicorn_config.py app:app
+    envVars:
+      - key: GOOGLE_PLACES_API_KEY
+        sync: false
+    disk:
+      name: leads-data
+      mountPath: /data
+      sizeGB: 1

@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UPframe</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <div class="app">
+        <!-- Sidebar -->
+        <nav class="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-mark">UF</div>
+                <span class="logo-text">UPframe</span>
+            </div>
+            <div class="nav-links">
+                <button class="nav-link active" onclick="switchTab('home', this)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                    Home
+                </button>
+                <button class="nav-link" onclick="switchTab('leads', this)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+                    Leads
+                    <span class="nav-badge" id="navLeadCount">0</span>
+                </button>
+                <button class="nav-link" onclick="switchTab('search', this)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                    Search
+                </button>
+            </div>
+            <div class="sidebar-footer">
+                <div id="apiStatus" class="api-status"></div>
+            </div>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main">
+
+            <!-- HOME TAB -->
+            <div class="tab-content active" id="tab-home">
+                <div class="home-hero">
+                    <div class="hero-brand">
+                        <div class="hero-logo">UF</div>
+                        <h1 class="hero-title">UPframe</h1>
+                        <p class="hero-tagline">by PJ, Aydin and Nate</p>
+                    </div>
+                    <div class="hero-divider"></div>
+                    <p class="hero-desc">Find local businesses without websites. Build them one. Get paid.</p>
+                </div>
+
+                <!-- Stats -->
+                <div class="stats-bar">
+                    <div class="stat-card">
+                        <span class="stat-num" id="statTotal">0</span>
+                        <span class="stat-label">Total Leads</span>
+                    </div>
+                    <div class="stat-card accent">
+                        <span class="stat-num" id="statNoWeb">0</span>
+                        <span class="stat-label">No Website</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num" id="statNew">0</span>
+                        <span class="stat-label">New</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num" id="statContacted">0</span>
+                        <span class="stat-label">Contacted</span>
+                    </div>
+                    <div class="stat-card">
+                        <span class="stat-num" id="statPitched">0</span>
+                        <span class="stat-label">Pitched</span>
+                    </div>
+                    <div class="stat-card success">
+                        <span class="stat-num" id="statSold">0</span>
+                        <span class="stat-label">Sold</span>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="quick-actions">
+                    <button class="action-card" onclick="switchTabByName('search')">
+                        <div class="action-icon purple">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                        </div>
+                        <div>
+                            <strong>Find New Leads</strong>
+                            <p>Scan Google Places for businesses without websites</p>
+                        </div>
+                    </button>
+                    <button class="action-card" onclick="switchTabByName('leads')">
+                        <div class="action-icon green">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                        </div>
+                        <div>
+                            <strong>View Leads</strong>
+                            <p>Manage contacts, track status, and close deals</p>
+                        </div>
+                    </button>
+                    <button class="action-card" onclick="exportCSV()">
+                        <div class="action-icon blue">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        </div>
+                        <div>
+                            <strong>Export CSV</strong>
+                            <p>Download all leads as a spreadsheet</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+
+            <!-- LEADS TAB -->
+            <div class="tab-content" id="tab-leads">
+                <div class="page-header">
+                    <h2>Leads</h2>
+                    <div class="table-controls">
+                        <input type="text" id="searchInput" placeholder="Search..." oninput="loadLeads()">
+                        <select id="filterStatus" onchange="loadLeads()">
+                            <option value="">All Statuses</option>
+                            <option value="new">New</option>
+                            <option value="contacted">Contacted</option>
+                            <option value="pitched">Pitched</option>
+                            <option value="sold">Sold</option>
+                            <option value="not_interested">Not Interested</option>
+                        </select>
+                        <select id="filterCategory" onchange="loadLeads()">
+                            <option value="">All Types</option>
+                        </select>
+                        <select id="filterZip" onchange="loadLeads()">
+                            <option value="">All Areas</option>
+                        </select>
+                        <button class="btn outline" onclick="exportCSV()">Export</button>
+                    </div>
+                </div>
+
+                <div class="leads-grid" id="leadsGrid"></div>
+
+                <div id="emptyState" class="empty-state" style="display:none;">
+                    <div class="empty-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
+                    </div>
+                    <p>No leads found</p>
+                    <p class="empty-sub">Run a search to find businesses without websites.</p>
+                    <button class="btn primary" style="margin-top:12px;" onclick="switchTabByName('search')">Search for Leads</button>
+                </div>
+            </div>
+
+            <!-- SEARCH TAB -->
+            <div class="tab-content" id="tab-search">
+                <div class="page-header">
+                    <h2>Search for Leads</h2>
+                    <p class="page-desc">Scan Google Places for businesses without websites in Northern Virginia.</p>
+                </div>
+
+                <div class="panel">
+                    <div class="search-grid">
+                        <div class="search-section">
+                            <h3>Locations</h3>
+                            <div class="chip-actions">
+                                <button class="btn small" onclick="toggleAllLocations(true)">All</button>
+                                <button class="btn small outline" onclick="toggleAllLocations(false)">None</button>
+                            </div>
+                            <div class="chip-group" id="locationChips"></div>
+                            <h3 style="margin-top:16px;">Zip Codes</h3>
+                            <div class="chip-group" id="zipChips"></div>
+                        </div>
+                        <div class="search-section">
+                            <h3>Business Types</h3>
+                            <div class="chip-actions">
+                                <button class="btn small" onclick="toggleAllCategories(true)">All</button>
+                                <button class="btn small outline" onclick="toggleAllCategories(false)">None</button>
+                            </div>
+                            <div class="chip-group" id="categoryChips"></div>
+                        </div>
+                    </div>
+
+                    <div class="search-bottom">
+                        <label class="checkbox-label">
+                            <input type="checkbox" id="noWebsiteOnly" checked>
+                            Only businesses <strong>without</strong> a website
+                        </label>
+                        <button class="btn primary large" id="searchBtn" onclick="runSearch()">Search Google Places</button>
+                    </div>
+
+                    <div id="searchStatus" class="search-status" style="display:none;"></div>
+                    <div id="searchProgress" class="progress-section" style="display:none;">
+                        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                        <p class="progress-text" id="progressText">Searching...</p>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Notes Modal -->
+    <div class="modal-overlay" id="notesModal" style="display:none;" onclick="closeModal(event)">
+        <div class="modal">
+            <h3 id="modalBusinessName"></h3>
+            <textarea id="notesText" rows="5" placeholder="Add notes about this lead..."></textarea>
+            <div class="modal-actions">
+                <button class="btn outline" onclick="closeModal()">Cancel</button>
+                <button class="btn primary" onclick="saveNotes()">Save Notes</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const ZIP_CODES = {{ zip_codes | tojson }};
+        const LOCATIONS = {{ locations | tojson }};
+        const CATEGORIES = {{ categories | tojson }};
+        let selectedZips = new Set(ZIP_CODES);
+        let selectedLocations = new Set(LOCATIONS);
+        let selectedCategories = new Set(CATEGORIES);
+        let currentNoteId = null;
+
+        function init() {
+            renderChips();
+            renderFilterZips();
+            loadStats();
+            loadLeads();
+            checkApiKey();
+        }
+
+        async function checkApiKey() {
+            try {
+                const resp = await fetch('/api/check-key');
+                const data = await resp.json();
+                const el = document.getElementById('apiStatus');
+                if (!data.configured) {
+                    el.innerHTML = '<span class="status-dot red"></span> API Missing';
+                    el.className = 'api-status error';
+                } else if (!data.working) {
+                    el.innerHTML = '<span class="status-dot red"></span> API Error';
+                    el.className = 'api-status error';
+                } else {
+                    el.innerHTML = '<span class="status-dot green"></span> Connected';
+                    el.className = 'api-status ok';
+                }
+            } catch(e) {}
+        }
+
+        function switchTab(tab, btn) {
+            document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            const el = document.getElementById('tab-' + tab);
+            el.classList.add('active');
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function switchTabByName(tab) {
+            document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+            const el = document.getElementById('tab-' + tab);
+            el.classList.add('active');
+            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            document.querySelectorAll('.nav-link').forEach(t => {
+                if (t.textContent.trim().toLowerCase().startsWith(tab)) t.classList.add('active');
+            });
+        }
+
+        function renderChips() {
+            document.getElementById('locationChips').innerHTML = LOCATIONS.map(l =>
+                `<span class="chip active" onclick="toggleLocation('${l}', this)">${l}</span>`
+            ).join('');
+            document.getElementById('zipChips').innerHTML = ZIP_CODES.map(z =>
+                `<span class="chip active" onclick="toggleZip('${z}', this)">${z}</span>`
+            ).join('');
+            document.getElementById('categoryChips').innerHTML = CATEGORIES.map(c =>
+                `<span class="chip active" onclick="toggleCategory('${c}', this)">${c}</span>`
+            ).join('');
+        }
+
+        function renderFilterZips() {
+            const sel = document.getElementById('filterZip');
+            ZIP_CODES.forEach(z => { const o = document.createElement('option'); o.value = z; o.textContent = z; sel.appendChild(o); });
+            const catSel = document.getElementById('filterCategory');
+            const catGroups = {
+                'Auto': ['auto repair shop', 'auto body shop', 'mechanic shop', 'tire shop', 'auto detailing', 'transmission shop'],
+                'Construction': ['construction company', 'general contractor', 'roofing contractor', 'plumbing contractor', 'electrician', 'HVAC contractor', 'painting contractor', 'landscaping company'],
+            };
+            Object.entries(catGroups).forEach(([groupName, cats]) => {
+                const group = document.createElement('optgroup');
+                group.label = groupName;
+                cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; group.appendChild(o); });
+                catSel.appendChild(group);
+            });
+        }
+
+        function toggleZip(z, el) { selectedZips.has(z) ? (selectedZips.delete(z), el.classList.remove('active')) : (selectedZips.add(z), el.classList.add('active')); }
+        function toggleLocation(l, el) { selectedLocations.has(l) ? (selectedLocations.delete(l), el.classList.remove('active')) : (selectedLocations.add(l), el.classList.add('active')); }
+        function toggleCategory(c, el) { selectedCategories.has(c) ? (selectedCategories.delete(c), el.classList.remove('active')) : (selectedCategories.add(c), el.classList.add('active')); }
+
+        function toggleAllLocations(on) {
+            document.querySelectorAll('#locationChips .chip, #zipChips .chip').forEach(c => on ? c.classList.add('active') : c.classList.remove('active'));
+            if (on) { selectedLocations = new Set(LOCATIONS); selectedZips = new Set(ZIP_CODES); } else { selectedLocations.clear(); selectedZips.clear(); }
+        }
+        function toggleAllCategories(on) {
+            document.querySelectorAll('#categoryChips .chip').forEach(c => on ? c.classList.add('active') : c.classList.remove('active'));
+            if (on) selectedCategories = new Set(CATEGORIES); else selectedCategories.clear();
+        }
+
+        async function loadStats() {
+            const s = await (await fetch('/api/stats')).json();
+            document.getElementById('statTotal').textContent = s.total || 0;
+            document.getElementById('statNoWeb').textContent = s.no_website || 0;
+            document.getElementById('statNew').textContent = s.new || 0;
+            document.getElementById('statContacted').textContent = s.contacted || 0;
+            document.getElementById('statPitched').textContent = s.pitched || 0;
+            document.getElementById('statSold').textContent = s.sold || 0;
+        }
+
+        async function loadLeads() {
+            const params = new URLSearchParams();
+            const status = document.getElementById('filterStatus').value;
+            const category = document.getElementById('filterCategory').value;
+            const zip = document.getElementById('filterZip').value;
+            const search = document.getElementById('searchInput').value;
+            if (status) params.set('status', status);
+            if (category) params.set('category', category);
+            if (zip) params.set('zip_code', zip);
+            if (search) params.set('search', search);
+
+            const leads = await (await fetch(`/api/leads?${params}`)).json();
+            document.getElementById('navLeadCount').textContent = leads.length;
+
+            const grid = document.getElementById('leadsGrid');
+            const empty = document.getElementById('emptyState');
+
+            if (!leads.length) { grid.innerHTML = ''; empty.style.display = 'flex'; return; }
+            empty.style.display = 'none';
+
+            grid.innerHTML = leads.map(lead => `
+                <div class="lead-card row-${lead.status}">
+                    <div class="lead-top">
+                        <div class="lead-info">
+                            <h4>${esc(lead.name)}</h4>
+                            <span class="tag ${lead.has_website ? 'has-web' : 'no-web'}">${lead.has_website ? 'Has Website' : 'No Website'}</span>
+                        </div>
+                        <select class="status-sel status-${lead.status}" onchange="updateStatus(${lead.id}, this.value, this)">
+                            <option value="new" ${lead.status === 'new' ? 'selected' : ''}>New</option>
+                            <option value="contacted" ${lead.status === 'contacted' ? 'selected' : ''}>Contacted</option>
+                            <option value="pitched" ${lead.status === 'pitched' ? 'selected' : ''}>Pitched</option>
+                            <option value="sold" ${lead.status === 'sold' ? 'selected' : ''}>Sold</option>
+                            <option value="not_interested" ${lead.status === 'not_interested' ? 'selected' : ''}>Not Interested</option>
+                        </select>
+                    </div>
+                    <div class="lead-details">
+                        <div class="lead-detail">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+                            ${lead.phone ? `<a href="tel:${lead.phone}" class="phone">${esc(lead.phone)}</a>` : '<span class="muted">No phone</span>'}
+                        </div>
+                        <div class="lead-detail">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                            <span class="addr">${esc(lead.address || 'No address')}</span>
+                        </div>
+                        <div class="lead-detail">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                            ${lead.rating ? `<span class="rating">${lead.rating}</span> <span class="muted">(${lead.review_count} reviews)</span>` : '<span class="muted">No rating</span>'}
+                        </div>
+                    </div>
+                    <div class="lead-meta">
+                        <span class="cat-tag">${esc(lead.category || '')}</span>
+                        ${lead.google_maps_url ? `<a href="${lead.google_maps_url}" target="_blank" class="maps-link">View on Maps</a>` : ''}
+                    </div>
+                    <div class="lead-actions">
+                        <button class="btn small" onclick="openNotes(${lead.id}, '${esc(lead.name)}', \`${esc(lead.notes || '')}\`)">Notes</button>
+                        <button class="btn small danger" onclick="deleteLead(${lead.id})">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        async function runSearch() {
+            const btn = document.getElementById('searchBtn');
+            const status = document.getElementById('searchStatus');
+            const progress = document.getElementById('searchProgress');
+            btn.disabled = true; btn.textContent = 'Searching...';
+            status.style.display = 'block'; status.className = 'search-status info';
+            status.textContent = 'Scanning Google Places...';
+            progress.style.display = 'block';
+            document.getElementById('progressFill').style.width = '30%';
+            document.getElementById('progressText').textContent = 'Querying API...';
+            try {
+                const resp = await fetch('/api/search', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ zip_codes: [...selectedZips], locations: [...selectedLocations], categories: [...selectedCategories], no_website_only: document.getElementById('noWebsiteOnly').checked }),
+                });
+                const data = await resp.json();
+                document.getElementById('progressFill').style.width = '100%';
+                if (resp.ok) {
+                    status.className = 'search-status success';
+                    status.textContent = `Found ${data.found} new leads! (${data.skipped} skipped)`;
+                    document.getElementById('progressText').textContent = 'Complete!';
+                } else {
+                    status.className = 'search-status error';
+                    status.textContent = data.error || 'Search failed';
+                }
+            } catch (err) {
+                status.className = 'search-status error';
+                status.textContent = `Error: ${err.message}`;
+            }
+            btn.disabled = false; btn.textContent = 'Search Google Places';
+            loadStats(); loadLeads(); checkApiKey();
+        }
+
+        async function updateStatus(id, s, el) {
+            el.className = 'status-sel status-' + s;
+            const body = { status: s }; if (s === 'contacted') body.contacted_date = new Date().toISOString();
+            await fetch(`/api/leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+            loadStats(); loadLeads();
+        }
+
+        async function deleteLead(id) {
+            if (!confirm('Delete this lead?')) return;
+            await fetch(`/api/leads/${id}`, { method: 'DELETE' });
+            loadLeads(); loadStats();
+        }
+
+        function openNotes(id, name, notes) {
+            currentNoteId = id;
+            document.getElementById('modalBusinessName').textContent = name;
+            document.getElementById('notesText').value = notes;
+            document.getElementById('notesModal').style.display = 'flex';
+        }
+
+        async function saveNotes() {
+            await fetch(`/api/leads/${currentNoteId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: document.getElementById('notesText').value }) });
+            closeModal(); loadLeads();
+        }
+
+        function closeModal(e) { if (e && e.target !== e.currentTarget) return; document.getElementById('notesModal').style.display = 'none'; }
+
+        function exportCSV() {
+            const s = document.getElementById('filterStatus')?.value || '';
+            window.location.href = `/api/export${s ? '?status=' + s : ''}`;
+        }
+
+        function esc(str) { if (!str) return ''; const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+
+        init();
+    </script>
+</body>
+</html>
