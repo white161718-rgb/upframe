@@ -1,469 +1,1335 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UPFrame</title>
-    <link rel="stylesheet" href="/static/style.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>UPFrame</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    :root {
+      --purple:        #7c3aed;
+      --purple-mid:    #8b5cf6;
+      --purple-light:  #a78bfa;
+      --purple-glow:   rgba(124,58,237,0.4);
+      --purple-subtle: rgba(139,92,246,0.10);
+      --purple-border: rgba(139,92,246,0.22);
+      --violet:        #6d28d9;
+      --accent:        #c4b5fd;
+
+      --green:         #34d399;
+      --green-glow:    rgba(52,211,153,0.25);
+      --red:           #f87171;
+      --orange:        #fb923c;
+      --blue:          #60a5fa;
+      --yellow:        #fbbf24;
+
+      --bg:            #070412;
+      --bg2:           #0c0820;
+      --surface:       #130f28;
+      --surface2:      #1a1438;
+      --surface3:      #221a48;
+      --glass:         rgba(20,14,45,0.7);
+      --glass-light:   rgba(139,92,246,0.06);
+      --border:        rgba(139,92,246,0.18);
+      --border-bright: rgba(139,92,246,0.35);
+
+      --text:          #f0eaff;
+      --text-secondary:#c4b5fd;
+      --text-muted:    #6b5fa0;
+
+      --sidebar-w: 228px;
+      --ease-spring: cubic-bezier(0.16,1,0.3,1);
+      --ease-out: cubic-bezier(0.0,0.0,0.2,1);
+      --radius: 14px;
+      --radius-lg: 20px;
+    }
+
+    *, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+
+    body {
+      font-family: 'DM Sans', -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Animated background ───────────────────────────────────────── */
+    .bg-canvas {
+      position: fixed; inset: 0; z-index: 0; pointer-events: none;
+      overflow: hidden;
+    }
+    .bg-grid {
+      position: absolute; inset: 0;
+      background-image:
+        linear-gradient(rgba(139,92,246,0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(139,92,246,0.04) 1px, transparent 1px);
+      background-size: 44px 44px;
+    }
+    .blob {
+      position: absolute; border-radius: 50%;
+      filter: blur(80px); animation: float 14s ease-in-out infinite;
+      pointer-events: none;
+    }
+    .blob-1 { width:500px; height:500px; top:-120px; left:-80px; background:rgba(109,40,217,0.18); animation-delay:0s; }
+    .blob-2 { width:400px; height:400px; top:40%; right:-100px; background:rgba(124,58,237,0.12); animation-delay:-5s; }
+    .blob-3 { width:350px; height:350px; bottom:-80px; left:30%; background:rgba(139,92,246,0.10); animation-delay:-9s; }
+    @keyframes float {
+      0%,100% { transform: translate(0,0) scale(1); }
+      33%      { transform: translate(30px,-40px) scale(1.08); }
+      66%      { transform: translate(-20px,30px) scale(0.95); }
+    }
+
+    /* ── Layout ──────────────────────────────────────────────────────── */
+    .app { display:flex; min-height:100vh; position:relative; z-index:1; }
+
+    /* ── Sidebar ─────────────────────────────────────────────────────── */
+    .sidebar {
+      width: var(--sidebar-w);
+      background: var(--glass);
+      backdrop-filter: blur(24px);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 28px 0 20px;
+      position: fixed; top:0; left:0; height:100vh;
+      z-index: 50;
+    }
+    .sidebar-logo {
+      display: flex; align-items: center; gap: 10px;
+      padding: 0 20px 28px;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-mark {
+      width: 36px; height: 36px; border-radius: 10px;
+      object-fit: cover;
+      box-shadow: 0 0 18px var(--purple-glow);
+    }
+    .logo-text {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 18px; font-weight: 700; letter-spacing: -0.3px;
+      background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .nav-links { padding: 20px 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; border: none;
+      background: transparent; color: var(--text-muted);
+      font-family: 'DM Sans', sans-serif; font-size: 13.5px; font-weight: 500;
+      cursor: pointer; transition: all 0.2s var(--ease-out);
+      position: relative; text-align: left; width: 100%;
+    }
+    .nav-link:hover { background: var(--glass-light); color: var(--text-secondary); }
+    .nav-link.active {
+      background: rgba(124,58,237,0.18);
+      color: var(--purple-light);
+      box-shadow: 0 0 0 1px rgba(139,92,246,0.25) inset;
+    }
+    .nav-link.active::before {
+      content: ''; position: absolute; left: 0; top: 25%; height: 50%; width: 3px;
+      background: var(--purple-mid); border-radius: 0 3px 3px 0;
+    }
+    .nav-badge {
+      margin-left: auto; background: var(--purple-glow);
+      color: var(--purple-light); font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 20px;
+      border: 1px solid var(--purple-border);
+    }
+    .sidebar-footer { padding: 16px 20px 0; border-top: 1px solid var(--border); }
+    .api-status { font-size: 12px; display: flex; align-items: center; gap: 6px; color: var(--text-muted); }
+    .api-status.ok { color: var(--green); }
+    .api-status.error { color: var(--red); }
+    .status-dot {
+      width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0;
+      animation: pulse-dot 2s ease-in-out infinite;
+    }
+    .status-dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-dot.red   { background: var(--red); }
+    @keyframes pulse-dot {
+      0%,100% { opacity: 1; transform: scale(1); }
+      50%      { opacity: 0.6; transform: scale(0.8); }
+    }
+
+    /* ── Mobile nav ──────────────────────────────────────────────────── */
+    .mobile-nav { display: none; }
+
+    /* ── Main ────────────────────────────────────────────────────────── */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1; padding: 32px 36px;
+      min-height: 100vh;
+    }
+
+    /* ── Tab content ─────────────────────────────────────────────────── */
+    .tab-content { display: none !important; }
+    .tab-content.active { display: block !important; animation: fadeSlideUp 0.35s var(--ease-spring) both; }
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ── Page header ─────────────────────────────────────────────────── */
+    .page-header { margin-bottom: 28px; }
+    .page-header h2 {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 26px; font-weight: 700; letter-spacing: -0.5px;
+    }
+    .page-desc { color: var(--text-muted); font-size: 14px; margin-top: 4px; }
+
+    /* ── HOME ────────────────────────────────────────────────────────── */
+    .home-hero {
+      background: linear-gradient(135deg, rgba(124,58,237,0.12) 0%, rgba(109,40,217,0.06) 100%);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 36px 40px;
+      margin-bottom: 28px;
+      position: relative; overflow: hidden;
+    }
+    .home-hero::before {
+      content: ''; position: absolute; inset: 0;
+      background: radial-gradient(ellipse at top left, rgba(124,58,237,0.15) 0%, transparent 65%);
+    }
+    .hero-brand { display: flex; align-items: center; gap: 16px; position: relative; z-index: 1; }
+    .hero-logo { width: 52px; height: 52px; border-radius: 14px; object-fit: cover; box-shadow: 0 0 30px var(--purple-glow); }
+    .hero-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 36px; font-weight: 800; letter-spacing: -1px;
+      background: linear-gradient(135deg, #fff 0%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .hero-tagline { color: var(--text-muted); font-size: 13px; margin-top: 2px; }
+    .hero-divider { height: 1px; background: var(--border); margin: 24px 0; position: relative; z-index: 1; }
+    .hero-desc { font-size: 16px; color: var(--text-secondary); position: relative; z-index: 1; font-weight: 500; }
+
+    /* Stats bar */
+    .stats-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-bottom: 28px; }
+    .stat-card {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 16px;
+      text-align: center;
+      transition: all 0.25s var(--ease-out);
+      cursor: default;
+    }
+    .stat-card:hover {
+      border-color: var(--border-bright);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 32px rgba(124,58,237,0.15);
+    }
+    .stat-card.accent  { border-color: rgba(139,92,246,0.35); background: rgba(124,58,237,0.10); }
+    .stat-card.success { border-color: rgba(52,211,153,0.3);  background: rgba(52,211,153,0.07); }
+    .stat-num {
+      display: block; font-family: 'Space Grotesk', sans-serif;
+      font-size: 28px; font-weight: 700; letter-spacing: -0.5px;
+      background: linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-card.success .stat-num {
+      background: linear-gradient(135deg, #34d399 0%, #6ee7b7 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .stat-label { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    /* Quick actions */
+    .quick-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .action-card {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      display: flex; align-items: center; gap: 16px;
+      cursor: pointer; transition: all 0.25s var(--ease-out);
+      text-align: left;
+      color: var(--text);
+    }
+    .action-card:hover {
+      border-color: var(--border-bright);
+      transform: translateY(-3px);
+      box-shadow: 0 12px 40px rgba(124,58,237,0.18);
+    }
+    .action-card:active { transform: scale(0.98); }
+    .action-icon {
+      width: 44px; height: 44px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+    }
+    .action-icon.purple { background: rgba(124,58,237,0.2); color: var(--purple-light); }
+    .action-icon.green  { background: rgba(52,211,153,0.15); color: var(--green); }
+    .action-icon.blue   { background: rgba(96,165,250,0.15); color: var(--blue); }
+    .action-card strong { font-size: 14px; font-weight: 600; display: block; margin-bottom: 3px; }
+    .action-card p { font-size: 12.5px; color: var(--text-muted); line-height: 1.4; }
+
+    /* ── LEADS TAB ──────────────────────────────────────────────────── */
+    .table-controls {
+      display: flex; gap: 10px; align-items: center;
+      flex-wrap: wrap; margin-top: 14px;
+    }
+    .table-controls input, .table-controls select {
+      background: var(--glass);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 14px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13px;
+      outline: none; transition: border-color 0.2s;
+    }
+    .table-controls input:focus, .table-controls select:focus { border-color: var(--purple-mid); }
+    .table-controls input { flex: 1; min-width: 180px; }
+    .table-controls select option { background: #1a1438; }
+
+    .leads-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-top: 18px; }
+
+    .lead-card {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      transition: all 0.25s var(--ease-out);
+      animation: fadeSlideUp 0.3s var(--ease-spring);
+    }
+    .lead-card:hover {
+      border-color: var(--border-bright);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 28px rgba(124,58,237,0.15);
+    }
+    .lead-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .lead-info h4 { font-size: 14px; font-weight: 600; margin-bottom: 5px; }
+    .tag {
+      font-size: 11px; font-weight: 600; padding: 3px 9px; border-radius: 20px;
+      text-transform: uppercase; letter-spacing: 0.5px;
+    }
+    .tag.no-web  { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+    .tag.has-web { background: rgba(52,211,153,0.12); color: var(--green); border: 1px solid rgba(52,211,153,0.25); }
+
+    .status-sel {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 8px; padding: 5px 8px;
+      color: var(--text); font-size: 12px; font-family: 'DM Sans', sans-serif;
+      cursor: pointer; outline: none;
+    }
+    .status-sel.status-new          { border-color: rgba(96,165,250,0.4); color: var(--blue); }
+    .status-sel.status-contacted    { border-color: rgba(251,191,36,0.4); color: var(--yellow); }
+    .status-sel.status-pitched      { border-color: rgba(139,92,246,0.5); color: var(--purple-light); }
+    .status-sel.status-sold         { border-color: rgba(52,211,153,0.4); color: var(--green); }
+    .status-sel.status-not_interested { border-color: rgba(107,95,160,0.3); color: var(--text-muted); }
+
+    .lead-details { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+    .lead-detail { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--text-secondary); }
+    .lead-detail svg { flex-shrink: 0; color: var(--text-muted); }
+    a.phone { color: var(--purple-light); text-decoration: none; }
+    a.phone:hover { text-decoration: underline; }
+    .muted { color: var(--text-muted); }
+    .rating { color: var(--yellow); font-weight: 600; }
+    .addr { font-size: 12px; color: var(--text-muted); }
+
+    .lead-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .cat-tag {
+      font-size: 11px; background: var(--glass-light); border: 1px solid var(--border);
+      padding: 3px 9px; border-radius: 20px; color: var(--text-muted);
+    }
+    .maps-link { font-size: 12px; color: var(--purple-light); text-decoration: none; }
+    .maps-link:hover { color: var(--accent); }
+
+    .lead-actions { display: flex; gap: 8px; }
+
+    /* ── Buttons ─────────────────────────────────────────────────────── */
+    .btn {
+      padding: 9px 18px; border-radius: 10px; border: none;
+      font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 600;
+      cursor: pointer; transition: all 0.2s var(--ease-out); display: inline-flex; align-items: center; gap: 7px;
+    }
+    .btn.primary {
+      background: linear-gradient(135deg, var(--purple) 0%, var(--violet) 100%);
+      color: #fff;
+      box-shadow: 0 4px 16px rgba(124,58,237,0.35);
+    }
+    .btn.primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 8px 28px rgba(124,58,237,0.5);
+    }
+    .btn.primary:active { transform: scale(0.97); }
+    .btn.outline {
+      background: transparent; color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+    .btn.outline:hover { border-color: var(--border-bright); color: var(--text); background: var(--glass-light); }
+    .btn.small  { padding: 6px 12px; font-size: 12px; border-radius: 8px; }
+    .btn.large  { padding: 12px 28px; font-size: 14px; border-radius: 12px; }
+    .btn.danger { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+    .btn.danger:hover { background: rgba(248,113,113,0.25); }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+    /* ── Empty state ─────────────────────────────────────────────────── */
+    .empty-state {
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; padding: 60px; text-align: center;
+      color: var(--text-muted);
+    }
+    .empty-icon { margin-bottom: 16px; opacity: 0.3; }
+    .empty-sub { font-size: 13px; margin-top: 4px; }
+
+    /* ── SEARCH TAB ──────────────────────────────────────────────────── */
+    .panel {
+      background: var(--glass);
+      backdrop-filter: blur(14px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+    }
+    .search-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-bottom: 24px; }
+    .search-section h3 { font-size: 13px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 12px; }
+    .chip-actions { display: flex; gap: 6px; margin-bottom: 10px; }
+    .chip-group { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip {
+      padding: 5px 12px; border-radius: 20px; font-size: 12.5px; font-weight: 500;
+      border: 1px solid var(--border); color: var(--text-muted);
+      cursor: pointer; transition: all 0.18s;
+    }
+    .chip.active { background: rgba(124,58,237,0.2); border-color: var(--border-bright); color: var(--purple-light); }
+    .chip:hover:not(.active) { border-color: rgba(139,92,246,0.3); color: var(--text-secondary); }
+
+    .search-bottom {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 20px; border-top: 1px solid var(--border);
+    }
+    .checkbox-label { display: flex; align-items: center; gap: 9px; font-size: 13.5px; cursor: pointer; }
+    .checkbox-label input[type="checkbox"] { accent-color: var(--purple-mid); width: 15px; height: 15px; }
+
+    .search-status {
+      margin-top: 16px; padding: 12px 16px; border-radius: 10px; font-size: 13.5px;
+    }
+    .search-status.info    { background: rgba(96,165,250,0.1); border: 1px solid rgba(96,165,250,0.2); color: var(--blue); }
+    .search-status.success { background: rgba(52,211,153,0.1); border: 1px solid rgba(52,211,153,0.2); color: var(--green); }
+    .search-status.error   { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.2); color: var(--red); }
+
+    .progress-section { margin-top: 14px; }
+    .progress-bar { height: 6px; background: var(--surface2); border-radius: 99px; overflow: hidden; margin-bottom: 8px; }
+    .progress-fill {
+      height: 100%; width: 0;
+      background: linear-gradient(90deg, var(--purple), var(--purple-light));
+      border-radius: 99px;
+      transition: width 0.5s var(--ease-spring);
+      box-shadow: 0 0 10px var(--purple-glow);
+    }
+    .progress-text { font-size: 12px; color: var(--text-muted); }
+
+    /* ── PIPELINE TAB ─────────────────────────────────────────────────── */
+    .pipeline-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 28px;
+    }
+    .pipeline-stats { display: flex; gap: 12px; }
+    .pipe-stat {
+      display: flex; align-items: center; gap: 7px;
+      padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 500;
+      border: 1px solid var(--border); background: var(--glass);
+    }
+    .pipe-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    .kanban { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; }
+    .kanban-col {
+      background: var(--glass);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      display: flex; flex-direction: column;
+      min-height: 400px;
+    }
+    .kanban-col-header {
+      padding: 14px 16px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .kanban-col-title {
+      display: flex; align-items: center; gap: 8px;
+      font-size: 13px; font-weight: 600;
+    }
+    .kanban-count {
+      background: var(--surface2); color: var(--text-muted);
+      font-size: 11px; font-weight: 700;
+      padding: 2px 7px; border-radius: 20px; border: 1px solid var(--border);
+    }
+    .kanban-col-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 8px; }
+
+    .pipe-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      transition: all 0.22s var(--ease-out);
+      animation: fadeSlideUp 0.3s var(--ease-spring);
+    }
+    .pipe-card:hover {
+      border-color: var(--border-bright);
+      box-shadow: 0 4px 20px rgba(124,58,237,0.15);
+      transform: translateY(-2px);
+    }
+    .pipe-card-name { font-size: 13.5px; font-weight: 600; margin-bottom: 6px; }
+    .pipe-card-meta { font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 3px; }
+    .pipe-card-type {
+      display: inline-block; margin-top: 8px;
+      font-size: 11px; padding: 2px 8px; border-radius: 20px;
+      font-weight: 600;
+    }
+    .type-auto         { background: rgba(251,146,60,0.15); color: var(--orange); border: 1px solid rgba(251,146,60,0.3); }
+    .type-construction { background: rgba(251,191,36,0.12); color: var(--yellow); border: 1px solid rgba(251,191,36,0.25); }
+    .type-restaurant   { background: rgba(52,211,153,0.12); color: var(--green);  border: 1px solid rgba(52,211,153,0.25); }
+    .type-other        { background: rgba(139,92,246,0.12); color: var(--purple-light); border: 1px solid var(--border-bright); }
+
+    .pipe-card-actions { display: flex; gap: 6px; margin-top: 10px; }
+    .kanban-col.drop-over { border-color: var(--purple-mid); background: rgba(124,58,237,0.08); }
+
+    /* Add pipeline card (bottom of column) */
+    .kanban-empty {
+      flex: 1; display: flex; align-items: center; justify-content: center;
+      color: var(--text-muted); font-size: 12px; opacity: 0.5;
+    }
+
+    /* ── Add Business Modal ────────────────────────────────────────────── */
+    .modal-overlay {
+      position: fixed; inset: 0;
+      background: rgba(7,4,18,0.8);
+      backdrop-filter: blur(8px);
+      display: none !important; align-items: center; justify-content: center;
+      z-index: 200; pointer-events: none;
+    }
+    .modal-overlay.open { display: flex !important; pointer-events: all; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--border-bright);
+      border-radius: var(--radius-lg);
+      padding: 28px 32px;
+      width: 480px;
+      max-width: 95vw;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 80px rgba(0,0,0,0.7), 0 0 0 1px rgba(139,92,246,0.15);
+      animation: modalIn 0.3s var(--ease-spring);
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.92) translateY(20px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .modal-title {
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 20px; font-weight: 700; margin-bottom: 6px;
+    }
+    .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; }
+    .form-group { margin-bottom: 18px; }
+    .form-label {
+      display: block; font-size: 12.5px; font-weight: 600;
+      color: var(--text-secondary); margin-bottom: 7px;
+      text-transform: uppercase; letter-spacing: 0.4px;
+    }
+    .form-input {
+      width: 100%;
+      background: var(--bg2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 14px;
+      outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-input:focus {
+      border-color: var(--purple-mid);
+      box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
+    }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+    /* Notes modal */
+    #notesModal h3 { font-size: 16px; font-weight: 600; margin-bottom: 14px; }
+    #notesModal textarea {
+      width: 100%; background: var(--bg2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 14px;
+      color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 13.5px;
+      resize: vertical; outline: none;
+    }
+    #notesModal textarea:focus { border-color: var(--purple-mid); }
+
+    /* ── Toast ────────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 28px; right: 28px;
+      background: var(--surface2); border: 1px solid var(--border-bright);
+      border-radius: 12px; padding: 13px 20px;
+      font-size: 13.5px; font-weight: 500;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+      z-index: 300; opacity: 0; transform: translateY(12px);
+      transition: all 0.3s var(--ease-spring);
+      pointer-events: none;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.success { color: var(--green); border-color: rgba(52,211,153,0.3); }
+    #toast.error   { color: var(--red);   border-color: rgba(248,113,113,0.3); }
+
+    /* ── Responsive ──────────────────────────────────────────────────── */
+    @media (max-width: 1100px) {
+      .kanban { grid-template-columns: repeat(3, 1fr); }
+      .stats-bar { grid-template-columns: repeat(3, 1fr); }
+    }
+    @media (max-width: 900px) {
+      .quick-actions { grid-template-columns: 1fr; }
+      .search-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 768px) {
+      .sidebar { display: none; }
+      .mobile-nav {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+        background: var(--glass); backdrop-filter: blur(20px);
+        border-top: 1px solid var(--border);
+        z-index: 50; padding: 8px 0 env(safe-area-inset-bottom);
+      }
+      .mobile-nav-btn {
+        flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px;
+        padding: 8px; border: none; background: transparent;
+        color: var(--text-muted); font-size: 10px; font-weight: 500;
+        cursor: pointer; transition: color 0.2s;
+      }
+      .mobile-nav-btn.active { color: var(--purple-light); }
+      .main { margin-left: 0; padding: 20px 16px 80px; }
+      .stats-bar { grid-template-columns: repeat(2, 1fr); }
+      .kanban { grid-template-columns: 1fr; }
+      .pipeline-stats { flex-wrap: wrap; }
+    }
+
+    /* ── Scrollbar ──────────────────────────────────────────────────── */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: rgba(139,92,246,0.3); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(139,92,246,0.5); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
 </head>
 <body>
-    <div class="app">
-        <!-- Sidebar -->
-        <nav class="sidebar">
-            <div class="sidebar-logo">
-                <img src="/static/logo.jpg" alt="UPFrame" class="logo-mark">
-                <span class="logo-text">UPFrame</span>
-            </div>
-            <div class="nav-links">
-                <button class="nav-link active" onclick="switchTab('home', this)">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                    Home
-                </button>
-                <button class="nav-link" onclick="switchTab('leads', this)">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
-                    Leads
-                    <span class="nav-badge" id="navLeadCount">0</span>
-                </button>
-                <button class="nav-link" onclick="switchTab('search', this)">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    Search
-                </button>
-            </div>
-            <div class="sidebar-footer">
-                <div id="apiStatus" class="api-status"></div>
-            </div>
-        </nav>
 
-        <!-- Mobile Nav Bar -->
-        <nav class="mobile-nav">
-            <button class="mobile-nav-btn active" onclick="switchTab('home', this); setMobileActive(this)">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-                Home
-            </button>
-            <button class="mobile-nav-btn" onclick="switchTab('leads', this); setMobileActive(this)">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                Leads
-            </button>
-            <button class="mobile-nav-btn" onclick="switchTab('search', this); setMobileActive(this)">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                Search
-            </button>
-        </nav>
+<!-- Animated background -->
+<div class="bg-canvas" aria-hidden="true">
+  <div class="bg-grid"></div>
+  <div class="blob blob-1"></div>
+  <div class="blob blob-2"></div>
+  <div class="blob blob-3"></div>
+</div>
 
-        <!-- Main Content -->
-        <main class="main">
-
-            <!-- HOME TAB -->
-            <div class="tab-content active" id="tab-home">
-                <div class="home-hero">
-                    <div class="hero-brand">
-                        <img src="/static/logo.jpg" alt="UPFrame" class="hero-logo">
-                        <h1 class="hero-title">UPFrame</h1>
-                        <p class="hero-tagline">by PJ, Aydin and Nate</p>
-                    </div>
-                    <div class="hero-divider"></div>
-                    <p class="hero-desc">Find local businesses without websites. Build them one. Get paid.</p>
-                </div>
-
-                <!-- Stats -->
-                <div class="stats-bar">
-                    <div class="stat-card">
-                        <span class="stat-num" id="statTotal">0</span>
-                        <span class="stat-label">Total Leads</span>
-                    </div>
-                    <div class="stat-card accent">
-                        <span class="stat-num" id="statNoWeb">0</span>
-                        <span class="stat-label">No Website</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-num" id="statNew">0</span>
-                        <span class="stat-label">New</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-num" id="statContacted">0</span>
-                        <span class="stat-label">Contacted</span>
-                    </div>
-                    <div class="stat-card">
-                        <span class="stat-num" id="statPitched">0</span>
-                        <span class="stat-label">Pitched</span>
-                    </div>
-                    <div class="stat-card success">
-                        <span class="stat-num" id="statSold">0</span>
-                        <span class="stat-label">Sold</span>
-                    </div>
-                </div>
-
-                <!-- Quick Actions -->
-                <div class="quick-actions">
-                    <button class="action-card" onclick="switchTabByName('search')">
-                        <div class="action-icon purple">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                        </div>
-                        <div>
-                            <strong>Find New Leads</strong>
-                            <p>Scan Google Places for businesses without websites</p>
-                        </div>
-                    </button>
-                    <button class="action-card" onclick="switchTabByName('leads')">
-                        <div class="action-icon green">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                        </div>
-                        <div>
-                            <strong>View Leads</strong>
-                            <p>Manage contacts, track status, and close deals</p>
-                        </div>
-                    </button>
-                    <button class="action-card" onclick="exportCSV()">
-                        <div class="action-icon blue">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-                        </div>
-                        <div>
-                            <strong>Export CSV</strong>
-                            <p>Download all leads as a spreadsheet</p>
-                        </div>
-                    </button>
-                </div>
-            </div>
-
-            <!-- LEADS TAB -->
-            <div class="tab-content" id="tab-leads">
-                <div class="page-header">
-                    <h2>Leads</h2>
-                    <div class="table-controls">
-                        <input type="text" id="searchInput" placeholder="Search..." oninput="loadLeads()">
-                        <select id="filterStatus" onchange="loadLeads()">
-                            <option value="">All Statuses</option>
-                            <option value="new">New</option>
-                            <option value="contacted">Contacted</option>
-                            <option value="pitched">Pitched</option>
-                            <option value="sold">Sold</option>
-                            <option value="not_interested">Not Interested</option>
-                        </select>
-                        <select id="filterCategory" onchange="loadLeads()">
-                            <option value="">All Types</option>
-                        </select>
-                        <select id="filterZip" onchange="loadLeads()">
-                            <option value="">All Areas</option>
-                        </select>
-                        <button class="btn outline" onclick="exportCSV()">Export</button>
-                    </div>
-                </div>
-
-                <div class="leads-grid" id="leadsGrid"></div>
-
-                <div id="emptyState" class="empty-state" style="display:none;">
-                    <div class="empty-icon">
-                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" opacity="0.3"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
-                    </div>
-                    <p>No leads found</p>
-                    <p class="empty-sub">Run a search to find businesses without websites.</p>
-                    <button class="btn primary" style="margin-top:12px;" onclick="switchTabByName('search')">Search for Leads</button>
-                </div>
-            </div>
-
-            <!-- SEARCH TAB -->
-            <div class="tab-content" id="tab-search">
-                <div class="page-header">
-                    <h2>Search for Leads</h2>
-                    <p class="page-desc">Scan Google Places for businesses without websites in Northern Virginia.</p>
-                </div>
-
-                <div class="panel">
-                    <div class="search-grid">
-                        <div class="search-section">
-                            <h3>Locations</h3>
-                            <div class="chip-actions">
-                                <button class="btn small" onclick="toggleAllLocations(true)">All</button>
-                                <button class="btn small outline" onclick="toggleAllLocations(false)">None</button>
-                            </div>
-                            <div class="chip-group" id="locationChips"></div>
-                            <h3 style="margin-top:16px;">Zip Codes</h3>
-                            <div class="chip-group" id="zipChips"></div>
-                        </div>
-                        <div class="search-section">
-                            <h3>Business Types</h3>
-                            <div class="chip-actions">
-                                <button class="btn small" onclick="toggleAllCategories(true)">All</button>
-                                <button class="btn small outline" onclick="toggleAllCategories(false)">None</button>
-                            </div>
-                            <div class="chip-group" id="categoryChips"></div>
-                        </div>
-                    </div>
-
-                    <div class="search-bottom">
-                        <label class="checkbox-label">
-                            <input type="checkbox" id="noWebsiteOnly" checked>
-                            Only businesses <strong>without</strong> a website
-                        </label>
-                        <button class="btn primary large" id="searchBtn" onclick="runSearch()">Search Google Places</button>
-                    </div>
-
-                    <div id="searchStatus" class="search-status" style="display:none;"></div>
-                    <div id="searchProgress" class="progress-section" style="display:none;">
-                        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-                        <p class="progress-text" id="progressText">Searching...</p>
-                    </div>
-                </div>
-            </div>
-
-        </main>
+<div class="app">
+  <!-- Sidebar -->
+  <nav class="sidebar" role="navigation" aria-label="Main navigation">
+    <div class="sidebar-logo">
+      <img src="/static/logo.jpg" alt="UPFrame logo" class="logo-mark">
+      <span class="logo-text">UPFrame</span>
     </div>
+    <div class="nav-links">
+      <button class="nav-link active" onclick="switchTab('home',this)" aria-label="Home">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        Home
+      </button>
+      <button class="nav-link" onclick="switchTab('leads',this)" aria-label="Leads">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        Leads
+        <span class="nav-badge" id="navLeadCount" aria-label="lead count">0</span>
+      </button>
+      <button class="nav-link" onclick="switchTab('search',this)" aria-label="Search">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        Search
+      </button>
+      <button class="nav-link" onclick="switchTab('pipeline',this)" aria-label="Pipeline">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/><rect x="14" y="18" width="7" height="3" rx="1"/></svg>
+        Pipeline
+      </button>
+    </div>
+    <div class="sidebar-footer">
+      <div id="apiStatus" class="api-status" role="status"></div>
+    </div>
+  </nav>
 
-    <!-- Notes Modal -->
-    <div class="modal-overlay" id="notesModal" style="display:none;" onclick="closeModal(event)">
-        <div class="modal">
-            <h3 id="modalBusinessName"></h3>
-            <textarea id="notesText" rows="5" placeholder="Add notes about this lead..."></textarea>
-            <div class="modal-actions">
-                <button class="btn outline" onclick="closeModal()">Cancel</button>
-                <button class="btn primary" onclick="saveNotes()">Save Notes</button>
-            </div>
+  <!-- Mobile Nav -->
+  <nav class="mobile-nav" aria-label="Mobile navigation">
+    <button class="mobile-nav-btn active" onclick="switchTab('home',this);setMobileActive(this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      Home
+    </button>
+    <button class="mobile-nav-btn" onclick="switchTab('leads',this);setMobileActive(this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
+      Leads
+    </button>
+    <button class="mobile-nav-btn" onclick="switchTab('search',this);setMobileActive(this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Search
+    </button>
+    <button class="mobile-nav-btn" onclick="switchTab('pipeline',this);setMobileActive(this)">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="18" rx="2"/><rect x="14" y="3" width="7" height="11" rx="2"/></svg>
+      Pipeline
+    </button>
+  </nav>
+
+  <main class="main" id="main-content">
+
+    <!-- HOME TAB -->
+    <div class="tab-content active" id="tab-home" role="tabpanel" aria-label="Home">
+      <div class="home-hero">
+        <div class="hero-brand">
+          <img src="/static/logo.jpg" alt="UPFrame" class="hero-logo">
+          <div>
+            <h1 class="hero-title">UPFrame</h1>
+            <p class="hero-tagline">by PJ, Aydin and Nate</p>
+          </div>
         </div>
+        <div class="hero-divider"></div>
+        <p class="hero-desc">Find local businesses without websites. Build them one. Get paid.</p>
+      </div>
+
+      <div class="stats-bar" role="region" aria-label="Statistics">
+        <div class="stat-card"><span class="stat-num" id="statTotal">0</span><span class="stat-label">Total Leads</span></div>
+        <div class="stat-card accent"><span class="stat-num" id="statNoWeb">0</span><span class="stat-label">No Website</span></div>
+        <div class="stat-card"><span class="stat-num" id="statNew">0</span><span class="stat-label">New</span></div>
+        <div class="stat-card"><span class="stat-num" id="statContacted">0</span><span class="stat-label">Contacted</span></div>
+        <div class="stat-card"><span class="stat-num" id="statPitched">0</span><span class="stat-label">Pitched</span></div>
+        <div class="stat-card success"><span class="stat-num" id="statSold">0</span><span class="stat-label">Sold</span></div>
+      </div>
+
+      <div class="quick-actions">
+        <button class="action-card" onclick="switchTabByName('search')" aria-label="Find new leads">
+          <div class="action-icon purple" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <div><strong>Find New Leads</strong><p>Scan Google Places for businesses without websites</p></div>
+        </button>
+        <button class="action-card" onclick="switchTabByName('leads')" aria-label="View all leads">
+          <div class="action-icon green" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
+          </div>
+          <div><strong>View Leads</strong><p>Manage contacts, track status, and close deals</p></div>
+        </button>
+        <button class="action-card" onclick="exportCSV()" aria-label="Export leads as CSV">
+          <div class="action-icon blue" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <div><strong>Export CSV</strong><p>Download all leads as a spreadsheet</p></div>
+        </button>
+      </div>
     </div>
 
-    <script>
-        const ZIP_CODES = {{ zip_codes | tojson }};
-        const LOCATIONS = {{ locations | tojson }};
-        const CATEGORIES = {{ categories | tojson }};
-        let selectedZips = new Set(ZIP_CODES);
-        let selectedLocations = new Set(LOCATIONS);
-        let selectedCategories = new Set(CATEGORIES);
-        let currentNoteId = null;
+    <!-- LEADS TAB -->
+    <div class="tab-content" id="tab-leads" role="tabpanel" aria-label="Leads">
+      <div class="page-header">
+        <h2>Leads</h2>
+        <div class="table-controls">
+          <input type="text" id="searchInput" placeholder="Search businesses..." oninput="loadLeads()" aria-label="Search leads">
+          <select id="filterStatus" onchange="loadLeads()" aria-label="Filter by status">
+            <option value="">All Statuses</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="pitched">Pitched</option>
+            <option value="sold">Sold</option>
+            <option value="not_interested">Not Interested</option>
+          </select>
+          <select id="filterCategory" onchange="loadLeads()" aria-label="Filter by category"></select>
+          <select id="filterZip" onchange="loadLeads()" aria-label="Filter by zip code"><option value="">All Areas</option></select>
+          <button class="btn outline small" onclick="exportCSV()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Export
+          </button>
+        </div>
+      </div>
+      <div class="leads-grid" id="leadsGrid" role="list"></div>
+      <div id="emptyState" class="empty-state" style="display:none;" aria-live="polite">
+        <div class="empty-icon" aria-hidden="true">
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4-4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+        <p>No leads found</p>
+        <p class="empty-sub">Run a search to find businesses without websites.</p>
+        <button class="btn primary" style="margin-top:14px;" onclick="switchTabByName('search')">Search for Leads</button>
+      </div>
+    </div>
 
-        function init() {
-            renderChips();
-            renderFilterZips();
-            loadStats();
-            loadLeads();
-            checkApiKey();
-        }
+    <!-- SEARCH TAB -->
+    <div class="tab-content" id="tab-search" role="tabpanel" aria-label="Search">
+      <div class="page-header">
+        <h2>Search for Leads</h2>
+        <p class="page-desc">Scan Google Places for businesses without websites in Northern Virginia.</p>
+      </div>
+      <div class="panel">
+        <div class="search-grid">
+          <div class="search-section">
+            <h3>Locations</h3>
+            <div class="chip-actions">
+              <button class="btn small outline" onclick="toggleAllLocations(true)">All</button>
+              <button class="btn small outline" onclick="toggleAllLocations(false)">None</button>
+            </div>
+            <div class="chip-group" id="locationChips" role="group" aria-label="Location filters"></div>
+            <h3 style="margin-top:20px;">Zip Codes</h3>
+            <div class="chip-group" id="zipChips" role="group" aria-label="Zip code filters"></div>
+          </div>
+          <div class="search-section">
+            <h3>Business Types</h3>
+            <div class="chip-actions">
+              <button class="btn small outline" onclick="toggleAllCategories(true)">All</button>
+              <button class="btn small outline" onclick="toggleAllCategories(false)">None</button>
+            </div>
+            <div class="chip-group" id="categoryChips" role="group" aria-label="Business type filters"></div>
+          </div>
+        </div>
+        <div class="search-bottom">
+          <label class="checkbox-label">
+            <input type="checkbox" id="noWebsiteOnly" checked aria-label="Only show businesses without a website">
+            Only businesses <strong>without</strong> a website
+          </label>
+          <button class="btn primary large" id="searchBtn" onclick="runSearch()">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            Search Google Places
+          </button>
+        </div>
+        <div id="searchStatus" class="search-status" style="display:none;" role="status"></div>
+        <div id="searchProgress" class="progress-section" style="display:none;" aria-live="polite">
+          <div class="progress-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+            <div class="progress-fill" id="progressFill"></div>
+          </div>
+          <p class="progress-text" id="progressText">Searching...</p>
+        </div>
+      </div>
+    </div>
 
-        async function checkApiKey() {
-            try {
-                const resp = await fetch('/api/check-key');
-                const data = await resp.json();
-                const el = document.getElementById('apiStatus');
-                if (!data.configured) {
-                    el.innerHTML = '<span class="status-dot red"></span> API Missing';
-                    el.className = 'api-status error';
-                } else if (!data.working) {
-                    el.innerHTML = '<span class="status-dot red"></span> API Error';
-                    el.className = 'api-status error';
-                } else {
-                    el.innerHTML = '<span class="status-dot green"></span> Connected';
-                    el.className = 'api-status ok';
-                }
-            } catch(e) {}
-        }
+    <!-- PIPELINE TAB -->
+    <div class="tab-content" id="tab-pipeline" role="tabpanel" aria-label="Pipeline">
+      <div class="pipeline-header">
+        <div>
+          <h2 style="font-family:'Space Grotesk',sans-serif;font-size:26px;font-weight:700;letter-spacing:-0.5px;">Pipeline</h2>
+          <p class="page-desc">Track every business you're pitching. Add, move, and close deals.</p>
+        </div>
+        <button class="btn primary" onclick="openAddBusiness()" aria-label="Add a new business to pipeline">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          Add Business
+        </button>
+      </div>
 
-        function switchTab(tab, btn) {
-            document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-            btn.classList.add('active');
-            const el = document.getElementById('tab-' + tab);
-            el.classList.add('active');
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }
+      <div class="pipeline-stats" id="pipelineStats" role="region" aria-label="Pipeline statistics">
+        <!-- filled by JS -->
+      </div>
 
-        function setMobileActive(btn) {
-            document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
-            btn.classList.add('active');
-        }
+      <div class="kanban" id="kanbanBoard" style="margin-top:20px;" role="list" aria-label="Pipeline board">
+        <!-- filled by JS -->
+      </div>
+    </div>
 
-        function switchTabByName(tab) {
-            document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
-            document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
-            const el = document.getElementById('tab-' + tab);
-            el.classList.add('active');
-            el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            document.querySelectorAll('.nav-link').forEach(t => {
-                if (t.textContent.trim().toLowerCase().startsWith(tab)) t.classList.add('active');
-            });
-            document.querySelectorAll('.mobile-nav-btn').forEach(b => {
-                b.classList.toggle('active', b.textContent.trim().toLowerCase().startsWith(tab));
-            });
-        }
+  </main>
+</div>
 
-        function renderChips() {
-            document.getElementById('locationChips').innerHTML = LOCATIONS.map(l =>
-                `<span class="chip active" onclick="toggleLocation('${l}', this)">${l}</span>`
-            ).join('');
-            document.getElementById('zipChips').innerHTML = ZIP_CODES.map(z =>
-                `<span class="chip active" onclick="toggleZip('${z}', this)">${z}</span>`
-            ).join('');
-            document.getElementById('categoryChips').innerHTML = CATEGORIES.map(c =>
-                `<span class="chip active" onclick="toggleCategory('${c}', this)">${c}</span>`
-            ).join('');
-        }
+<!-- Add Business Modal -->
+<div class="modal-overlay" id="addBizModal" style="display:none;" role="dialog" aria-modal="true" aria-labelledby="addBizTitle" onclick="closeAddBusiness(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h2 class="modal-title" id="addBizTitle">Add Business</h2>
+    <p class="modal-sub">Add a business to your pipeline and track it to close.</p>
+    <div class="form-group">
+      <label class="form-label" for="biz-name">Business Name *</label>
+      <input class="form-input" id="biz-name" type="text" placeholder="e.g. Mike's Auto Repair" autocomplete="organization">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="biz-phone">Phone</label>
+        <input class="form-input" id="biz-phone" type="tel" placeholder="(703) 555-0100" autocomplete="tel">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="biz-type">Type</label>
+        <select class="form-input" id="biz-type" aria-label="Business type">
+          <option value="auto">Auto</option>
+          <option value="construction">Construction</option>
+          <option value="restaurant">Restaurant</option>
+          <option value="other">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="biz-address">Address</label>
+      <input class="form-input" id="biz-address" type="text" placeholder="123 Main St, Fairfax VA" autocomplete="street-address">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label" for="biz-status">Status</label>
+        <select class="form-input" id="biz-status" aria-label="Pipeline status">
+          <option value="new">New</option>
+          <option value="contacted">Contacted</option>
+          <option value="pitched">Pitched</option>
+          <option value="sold">Sold</option>
+          <option value="not_interested">Not Interested</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="biz-notes">Notes</label>
+        <input class="form-input" id="biz-notes" type="text" placeholder="Any quick notes...">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn outline" onclick="closeAddBusiness()">Cancel</button>
+      <button class="btn primary" onclick="saveBusiness()">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>
+        Save Business
+      </button>
+    </div>
+  </div>
+</div>
 
-        function renderFilterZips() {
-            const sel = document.getElementById('filterZip');
-            ZIP_CODES.forEach(z => { const o = document.createElement('option'); o.value = z; o.textContent = z; sel.appendChild(o); });
-            const catSel = document.getElementById('filterCategory');
-            const catGroups = {
-                'Auto': ['auto repair shop', 'auto body shop', 'mechanic shop', 'tire shop', 'auto detailing', 'transmission shop'],
-                'Construction': ['construction company', 'general contractor', 'roofing contractor', 'plumbing contractor', 'electrician', 'HVAC contractor', 'painting contractor', 'landscaping company'],
-            };
-            Object.entries(catGroups).forEach(([groupName, cats]) => {
-                const group = document.createElement('optgroup');
-                group.label = groupName;
-                cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; group.appendChild(o); });
-                catSel.appendChild(group);
-            });
-        }
+<!-- Notes Modal -->
+<div class="modal-overlay" id="notesModal" style="display:none;" onclick="closeModal(event)" role="dialog" aria-modal="true" aria-labelledby="modalBusinessName">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3 id="modalBusinessName"></h3>
+    <textarea id="notesText" rows="5" placeholder="Add notes about this lead..." aria-label="Lead notes"></textarea>
+    <div class="modal-actions">
+      <button class="btn outline" onclick="closeModal()">Cancel</button>
+      <button class="btn primary" onclick="saveNotes()">Save Notes</button>
+    </div>
+  </div>
+</div>
 
-        function toggleZip(z, el) { selectedZips.has(z) ? (selectedZips.delete(z), el.classList.remove('active')) : (selectedZips.add(z), el.classList.add('active')); }
-        function toggleLocation(l, el) { selectedLocations.has(l) ? (selectedLocations.delete(l), el.classList.remove('active')) : (selectedLocations.add(l), el.classList.add('active')); }
-        function toggleCategory(c, el) { selectedCategories.has(c) ? (selectedCategories.delete(c), el.classList.remove('active')) : (selectedCategories.add(c), el.classList.add('active')); }
+<!-- Toast -->
+<div id="toast" role="status" aria-live="polite"></div>
 
-        function toggleAllLocations(on) {
-            document.querySelectorAll('#locationChips .chip, #zipChips .chip').forEach(c => on ? c.classList.add('active') : c.classList.remove('active'));
-            if (on) { selectedLocations = new Set(LOCATIONS); selectedZips = new Set(ZIP_CODES); } else { selectedLocations.clear(); selectedZips.clear(); }
-        }
-        function toggleAllCategories(on) {
-            document.querySelectorAll('#categoryChips .chip').forEach(c => on ? c.classList.add('active') : c.classList.remove('active'));
-            if (on) selectedCategories = new Set(CATEGORIES); else selectedCategories.clear();
-        }
+<script>
+  const ZIP_CODES = {{ zip_codes | tojson }};
+  const LOCATIONS = {{ locations | tojson }};
+  const CATEGORIES = {{ categories | tojson }};
+  let selectedZips       = new Set(ZIP_CODES);
+  let selectedLocations  = new Set(LOCATIONS);
+  let selectedCategories = new Set(CATEGORIES);
+  let currentNoteId      = null;
+  let editingBizId       = null;
 
-        async function loadStats() {
-            const s = await (await fetch('/api/stats')).json();
-            document.getElementById('statTotal').textContent = s.total || 0;
-            document.getElementById('statNoWeb').textContent = s.no_website || 0;
-            document.getElementById('statNew').textContent = s.new || 0;
-            document.getElementById('statContacted').textContent = s.contacted || 0;
-            document.getElementById('statPitched').textContent = s.pitched || 0;
-            document.getElementById('statSold').textContent = s.sold || 0;
-        }
+  // ── Pipeline data (localStorage) ────────────────────────────────────────────
+  const PIPE_KEY = 'upframe_pipeline_v1';
 
-        async function loadLeads() {
-            const params = new URLSearchParams();
-            const status = document.getElementById('filterStatus').value;
-            const category = document.getElementById('filterCategory').value;
-            const zip = document.getElementById('filterZip').value;
-            const search = document.getElementById('searchInput').value;
-            if (status) params.set('status', status);
-            if (category) params.set('category', category);
-            if (zip) params.set('zip_code', zip);
-            if (search) params.set('search', search);
+  function loadPipeline() {
+    try { return JSON.parse(localStorage.getItem(PIPE_KEY) || '[]'); }
+    catch { return []; }
+  }
+  function savePipeline(data) { localStorage.setItem(PIPE_KEY, JSON.stringify(data)); }
 
-            const leads = await (await fetch(`/api/leads?${params}`)).json();
-            document.getElementById('navLeadCount').textContent = leads.length;
+  // ── Init ──────────────────────────────────────────────────────────────────
+  function init() {
+    renderChips();
+    renderFilterZips();
+    loadStats();
+    loadLeads();
+    checkApiKey();
+    renderKanban();
+  }
 
-            const grid = document.getElementById('leadsGrid');
-            const empty = document.getElementById('emptyState');
+  // ── Animated counter ─────────────────────────────────────────────────────
+  function animateCounter(el, target) {
+    const start = parseInt(el.textContent) || 0;
+    if (start === target) return;
+    const dur = 600, fps = 60, steps = dur / (1000 / fps);
+    let cur = start, step = (target - start) / steps;
+    const id = setInterval(() => {
+      cur += step;
+      if ((step > 0 && cur >= target) || (step < 0 && cur <= target)) {
+        el.textContent = target; clearInterval(id);
+      } else { el.textContent = Math.round(cur); }
+    }, 1000 / fps);
+  }
 
-            if (!leads.length) { grid.innerHTML = ''; empty.style.display = 'flex'; return; }
-            empty.style.display = 'none';
+  // ── API status ────────────────────────────────────────────────────────────
+  async function checkApiKey() {
+    try {
+      const resp = await fetch('/api/check-key');
+      const data = await resp.json();
+      const el = document.getElementById('apiStatus');
+      if (!data.configured || !data.working) {
+        el.innerHTML = '<span class="status-dot red"></span> API ' + (data.configured ? 'Error' : 'Missing');
+        el.className = 'api-status error';
+      } else {
+        el.innerHTML = '<span class="status-dot green"></span> Connected';
+        el.className = 'api-status ok';
+      }
+    } catch(e) {}
+  }
 
-            grid.innerHTML = leads.map(lead => `
-                <div class="lead-card row-${lead.status}">
-                    <div class="lead-top">
-                        <div class="lead-info">
-                            <h4>${esc(lead.name)}</h4>
-                            <span class="tag ${lead.has_website ? 'has-web' : 'no-web'}">${lead.has_website ? 'Has Website' : 'No Website'}</span>
-                        </div>
-                        <select class="status-sel status-${lead.status}" onchange="updateStatus(${lead.id}, this.value, this)">
-                            <option value="new" ${lead.status === 'new' ? 'selected' : ''}>New</option>
-                            <option value="contacted" ${lead.status === 'contacted' ? 'selected' : ''}>Contacted</option>
-                            <option value="pitched" ${lead.status === 'pitched' ? 'selected' : ''}>Pitched</option>
-                            <option value="sold" ${lead.status === 'sold' ? 'selected' : ''}>Sold</option>
-                            <option value="not_interested" ${lead.status === 'not_interested' ? 'selected' : ''}>Not Interested</option>
-                        </select>
-                    </div>
-                    <div class="lead-details">
-                        <div class="lead-detail">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
-                            ${lead.phone ? `<a href="tel:${lead.phone}" class="phone">${esc(lead.phone)}</a>` : '<span class="muted">No phone</span>'}
-                        </div>
-                        <div class="lead-detail">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
-                            <span class="addr">${esc(lead.address || 'No address')}</span>
-                        </div>
-                        <div class="lead-detail">
-                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                            ${lead.rating ? `<span class="rating">${lead.rating}</span> <span class="muted">(${lead.review_count} reviews)</span>` : '<span class="muted">No rating</span>'}
-                        </div>
-                    </div>
-                    <div class="lead-meta">
-                        <span class="cat-tag">${esc(lead.category || '')}</span>
-                        ${lead.google_maps_url ? `<a href="${lead.google_maps_url}" target="_blank" class="maps-link">View on Maps</a>` : ''}
-                    </div>
-                    <div class="lead-actions">
-                        <button class="btn small" onclick="openNotes(${lead.id}, '${esc(lead.name)}', \`${esc(lead.notes || '')}\`)">Notes</button>
-                        <button class="btn small danger" onclick="deleteLead(${lead.id})">Delete</button>
-                    </div>
-                </div>
-            `).join('');
-        }
+  // ── Tab switching ─────────────────────────────────────────────────────────
+  function switchTab(tab, btn) {
+    document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+    const el = document.getElementById('tab-' + tab);
+    if (el) { el.classList.add('active'); }
+    if (tab === 'pipeline') renderKanban();
+  }
 
-        async function runSearch() {
-            const btn = document.getElementById('searchBtn');
-            const status = document.getElementById('searchStatus');
-            const progress = document.getElementById('searchProgress');
-            btn.disabled = true; btn.textContent = 'Searching...';
-            status.style.display = 'block'; status.className = 'search-status info';
-            status.textContent = 'Scanning Google Places...';
-            progress.style.display = 'block';
-            document.getElementById('progressFill').style.width = '30%';
-            document.getElementById('progressText').textContent = 'Querying API...';
-            try {
-                const resp = await fetch('/api/search', {
-                    method: 'POST', headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ zip_codes: [...selectedZips], locations: [...selectedLocations], categories: [...selectedCategories], no_website_only: document.getElementById('noWebsiteOnly').checked }),
-                });
-                const data = await resp.json();
-                document.getElementById('progressFill').style.width = '100%';
-                if (resp.ok) {
-                    status.className = 'search-status success';
-                    status.textContent = `Found ${data.found} new leads! (${data.skipped} skipped)`;
-                    document.getElementById('progressText').textContent = 'Complete!';
-                } else {
-                    status.className = 'search-status error';
-                    status.textContent = data.error || 'Search failed';
-                }
-            } catch (err) {
-                status.className = 'search-status error';
-                status.textContent = `Error: ${err.message}`;
-            }
-            btn.disabled = false; btn.textContent = 'Search Google Places';
-            loadStats(); loadLeads(); checkApiKey();
-        }
+  function setMobileActive(btn) {
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => b.classList.remove('active'));
+    if (btn) btn.classList.add('active');
+  }
 
-        async function updateStatus(id, s, el) {
-            el.className = 'status-sel status-' + s;
-            const body = { status: s }; if (s === 'contacted') body.contacted_date = new Date().toISOString();
-            await fetch(`/api/leads/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-            loadStats(); loadLeads();
-        }
+  function switchTabByName(tab) {
+    document.querySelectorAll('.nav-link').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    const el = document.getElementById('tab-' + tab);
+    if (el) el.classList.add('active');
+    document.querySelectorAll('.nav-link').forEach(t => {
+      if (t.textContent.trim().toLowerCase().startsWith(tab)) t.classList.add('active');
+    });
+    document.querySelectorAll('.mobile-nav-btn').forEach(b => {
+      b.classList.toggle('active', b.textContent.trim().toLowerCase().startsWith(tab));
+    });
+    if (tab === 'pipeline') renderKanban();
+  }
 
-        async function deleteLead(id) {
-            if (!confirm('Delete this lead?')) return;
-            await fetch(`/api/leads/${id}`, { method: 'DELETE' });
-            loadLeads(); loadStats();
-        }
+  // ── Chips ─────────────────────────────────────────────────────────────────
+  function renderChips() {
+    document.getElementById('locationChips').innerHTML = LOCATIONS.map(l =>
+      `<span class="chip active" onclick="toggleLocation('${l}',this)" role="checkbox" aria-checked="true" tabindex="0">${l}</span>`
+    ).join('');
+    document.getElementById('zipChips').innerHTML = ZIP_CODES.map(z =>
+      `<span class="chip active" onclick="toggleZip('${z}',this)" role="checkbox" aria-checked="true" tabindex="0">${z}</span>`
+    ).join('');
+    document.getElementById('categoryChips').innerHTML = CATEGORIES.map(c =>
+      `<span class="chip active" onclick="toggleCategory('${c}',this)" role="checkbox" aria-checked="true" tabindex="0">${c}</span>`
+    ).join('');
+  }
 
-        function openNotes(id, name, notes) {
-            currentNoteId = id;
-            document.getElementById('modalBusinessName').textContent = name;
-            document.getElementById('notesText').value = notes;
-            document.getElementById('notesModal').style.display = 'flex';
-        }
+  function renderFilterZips() {
+    const sel = document.getElementById('filterZip');
+    ZIP_CODES.forEach(z => { const o = document.createElement('option'); o.value = z; o.textContent = z; sel.appendChild(o); });
+    const catSel = document.getElementById('filterCategory');
+    catSel.innerHTML = '<option value="">All Types</option>';
+    const catGroups = {
+      'Auto':         ['auto repair shop','auto body shop','mechanic shop','tire shop','auto detailing','transmission shop'],
+      'Construction': ['construction company','general contractor','roofing contractor','plumbing contractor','electrician','HVAC contractor','painting contractor','landscaping company'],
+    };
+    Object.entries(catGroups).forEach(([g, cats]) => {
+      const grp = document.createElement('optgroup'); grp.label = g;
+      cats.forEach(c => { const o = document.createElement('option'); o.value = c; o.textContent = c; grp.appendChild(o); });
+      catSel.appendChild(grp);
+    });
+  }
 
-        async function saveNotes() {
-            await fetch(`/api/leads/${currentNoteId}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notes: document.getElementById('notesText').value }) });
-            closeModal(); loadLeads();
-        }
+  function toggleZip(z,el)       { toggle(selectedZips,z,el); }
+  function toggleLocation(l,el)  { toggle(selectedLocations,l,el); }
+  function toggleCategory(c,el)  { toggle(selectedCategories,c,el); }
+  function toggle(set,val,el) {
+    if (set.has(val)) { set.delete(val); el.classList.remove('active'); el.setAttribute('aria-checked','false'); }
+    else              { set.add(val);    el.classList.add('active');    el.setAttribute('aria-checked','true'); }
+  }
+  function toggleAllLocations(on) {
+    document.querySelectorAll('#locationChips .chip,#zipChips .chip').forEach(c => { on ? c.classList.add('active') : c.classList.remove('active'); c.setAttribute('aria-checked', on); });
+    if (on) { selectedLocations = new Set(LOCATIONS); selectedZips = new Set(ZIP_CODES); } else { selectedLocations.clear(); selectedZips.clear(); }
+  }
+  function toggleAllCategories(on) {
+    document.querySelectorAll('#categoryChips .chip').forEach(c => { on ? c.classList.add('active') : c.classList.remove('active'); c.setAttribute('aria-checked', on); });
+    if (on) selectedCategories = new Set(CATEGORIES); else selectedCategories.clear();
+  }
 
-        function closeModal(e) { if (e && e.target !== e.currentTarget) return; document.getElementById('notesModal').style.display = 'none'; }
+  // ── Stats ──────────────────────────────────────────────────────────────────
+  async function loadStats() {
+    try {
+      const s = await (await fetch('/api/stats')).json();
+      [['statTotal',s.total],['statNoWeb',s.no_website],['statNew',s.new],
+       ['statContacted',s.contacted],['statPitched',s.pitched],['statSold',s.sold]
+      ].forEach(([id, val]) => animateCounter(document.getElementById(id), val || 0));
+    } catch(e) {}
+  }
 
-        function exportCSV() {
-            const s = document.getElementById('filterStatus')?.value || '';
-            window.location.href = `/api/export${s ? '?status=' + s : ''}`;
-        }
+  // ── Leads ──────────────────────────────────────────────────────────────────
+  async function loadLeads() {
+    const params = new URLSearchParams();
+    const status   = document.getElementById('filterStatus').value;
+    const category = document.getElementById('filterCategory').value;
+    const zip      = document.getElementById('filterZip').value;
+    const search   = document.getElementById('searchInput').value;
+    if (status)   params.set('status', status);
+    if (category) params.set('category', category);
+    if (zip)      params.set('zip_code', zip);
+    if (search)   params.set('search', search);
+    const leads = await (await fetch(`/api/leads?${params}`)).json();
+    document.getElementById('navLeadCount').textContent = leads.length;
+    const grid = document.getElementById('leadsGrid');
+    const empty = document.getElementById('emptyState');
+    if (!leads.length) { grid.innerHTML = ''; empty.style.display = 'flex'; return; }
+    empty.style.display = 'none';
+    grid.innerHTML = leads.map((lead, i) => `
+      <div class="lead-card row-${lead.status}" role="listitem" style="animation-delay:${i*30}ms">
+        <div class="lead-top">
+          <div class="lead-info">
+            <h4>${esc(lead.name)}</h4>
+            <span class="tag ${lead.has_website ? 'has-web' : 'no-web'}">${lead.has_website ? 'Has Website' : 'No Website'}</span>
+          </div>
+          <select class="status-sel status-${lead.status}" onchange="updateStatus(${lead.id},this.value,this)" aria-label="Lead status for ${esc(lead.name)}">
+            <option value="new"           ${lead.status==='new'?'selected':''}>New</option>
+            <option value="contacted"     ${lead.status==='contacted'?'selected':''}>Contacted</option>
+            <option value="pitched"       ${lead.status==='pitched'?'selected':''}>Pitched</option>
+            <option value="sold"          ${lead.status==='sold'?'selected':''}>Sold</option>
+            <option value="not_interested"${lead.status==='not_interested'?'selected':''}>Not Interested</option>
+          </select>
+        </div>
+        <div class="lead-details">
+          <div class="lead-detail">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72c.127.96.361 1.903.7 2.81a2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0122 16.92z"/></svg>
+            ${lead.phone ? `<a href="tel:${lead.phone}" class="phone">${esc(lead.phone)}</a>` : '<span class="muted">No phone</span>'}
+          </div>
+          <div class="lead-detail">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            <span class="addr">${esc(lead.address||'No address')}</span>
+          </div>
+          <div class="lead-detail">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+            ${lead.rating ? `<span class="rating">${lead.rating}</span> <span class="muted">(${lead.review_count} reviews)</span>` : '<span class="muted">No rating</span>'}
+          </div>
+        </div>
+        <div class="lead-meta">
+          <span class="cat-tag">${esc(lead.category||'')}</span>
+          ${lead.google_maps_url ? `<a href="${lead.google_maps_url}" target="_blank" rel="noopener" class="maps-link">View on Maps</a>` : ''}
+        </div>
+        <div class="lead-actions">
+          <button class="btn small outline" onclick="openNotes(${lead.id},'${esc(lead.name)}',\`${esc(lead.notes||'')}\`)">Notes</button>
+          <button class="btn small danger" onclick="deleteLead(${lead.id})">Delete</button>
+        </div>
+      </div>`).join('');
+  }
 
-        function esc(str) { if (!str) return ''; const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+  // ── Search ─────────────────────────────────────────────────────────────────
+  async function runSearch() {
+    const btn = document.getElementById('searchBtn');
+    const status = document.getElementById('searchStatus');
+    const progress = document.getElementById('searchProgress');
+    btn.disabled = true; btn.textContent = 'Searching...';
+    status.style.display = 'block'; status.className = 'search-status info';
+    status.textContent = 'Scanning Google Places...';
+    progress.style.display = 'block';
+    document.getElementById('progressFill').style.width = '30%';
+    document.getElementById('progressText').textContent = 'Querying API...';
+    try {
+      const resp = await fetch('/api/search', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ zip_codes:[...selectedZips], locations:[...selectedLocations], categories:[...selectedCategories], no_website_only:document.getElementById('noWebsiteOnly').checked }),
+      });
+      const data = await resp.json();
+      document.getElementById('progressFill').style.width = '100%';
+      if (resp.ok) {
+        status.className = 'search-status success';
+        status.textContent = `Found ${data.found} new leads! (${data.skipped} skipped)`;
+        document.getElementById('progressText').textContent = 'Complete!';
+        showToast(`${data.found} new leads added`, 'success');
+      } else {
+        status.className = 'search-status error';
+        status.textContent = data.error || 'Search failed';
+      }
+    } catch(err) {
+      status.className = 'search-status error';
+      status.textContent = `Error: ${err.message}`;
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg> Search Google Places';
+    loadStats(); loadLeads(); checkApiKey();
+  }
 
-        init();
-    </script>
+  // ── Lead actions ──────────────────────────────────────────────────────────
+  async function updateStatus(id, s, el) {
+    el.className = 'status-sel status-' + s;
+    const body = { status: s };
+    if (s === 'contacted') body.contacted_date = new Date().toISOString();
+    await fetch(`/api/leads/${id}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body) });
+    loadStats(); loadLeads();
+  }
+
+  async function deleteLead(id) {
+    if (!confirm('Delete this lead?')) return;
+    await fetch(`/api/leads/${id}`, { method: 'DELETE' });
+    showToast('Lead deleted', 'error');
+    loadLeads(); loadStats();
+  }
+
+  function openNotes(id, name, notes) {
+    currentNoteId = id;
+    document.getElementById('modalBusinessName').textContent = name;
+    document.getElementById('notesText').value = notes;
+    const m = document.getElementById('notesModal');
+    m.style.display = 'flex'; m.classList.add('open');
+    setTimeout(() => document.getElementById('notesText').focus(), 50);
+  }
+  async function saveNotes() {
+    await fetch(`/api/leads/${currentNoteId}`, { method:'PATCH', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ notes: document.getElementById('notesText').value }) });
+    closeModal(); loadLeads();
+    showToast('Notes saved', 'success');
+  }
+  function closeModal(e) {
+    if (e && e.target !== e.currentTarget) return;
+    const m = document.getElementById('notesModal');
+    m.style.display = 'none'; m.classList.remove('open');
+  }
+
+  function exportCSV() {
+    const s = document.getElementById('filterStatus')?.value || '';
+    window.location.href = `/api/export${s ? '?status='+s : ''}`;
+  }
+
+  // ── PIPELINE ──────────────────────────────────────────────────────────────
+  const PIPELINE_STATUSES = [
+    { key:'new',           label:'New',          color:'#60a5fa', dot:'#60a5fa' },
+    { key:'contacted',     label:'Contacted',     color:'#fbbf24', dot:'#fbbf24' },
+    { key:'pitched',       label:'Pitched',       color:'#a78bfa', dot:'#a78bfa' },
+    { key:'sold',          label:'Sold',          color:'#34d399', dot:'#34d399' },
+    { key:'not_interested',label:'Not Interested',color:'#6b7280', dot:'#6b7280' },
+  ];
+
+  function renderKanban() {
+    const data = loadPipeline();
+    // Pipeline stats
+    const statsEl = document.getElementById('pipelineStats');
+    statsEl.innerHTML = PIPELINE_STATUSES.map(s => {
+      const count = data.filter(b => b.status === s.key).length;
+      return `<div class="pipe-stat">
+        <span class="pipe-dot" style="background:${s.dot}"></span>
+        <span>${s.label}</span>
+        <span style="font-weight:700;color:${s.color}">${count}</span>
+      </div>`;
+    }).join('');
+
+    // Kanban columns
+    const board = document.getElementById('kanbanBoard');
+    board.innerHTML = PIPELINE_STATUSES.map(s => {
+      const cards = data.filter(b => b.status === s.key);
+      return `
+      <div class="kanban-col" data-status="${s.key}" role="listitem"
+           ondragover="onDragOver(event)" ondrop="onDrop(event,'${s.key}')" ondragleave="onDragLeave(event)">
+        <div class="kanban-col-header">
+          <div class="kanban-col-title">
+            <span class="pipe-dot" style="background:${s.dot}"></span>
+            <span style="color:${s.color}">${s.label}</span>
+          </div>
+          <span class="kanban-count">${cards.length}</span>
+        </div>
+        <div class="kanban-col-body">
+          ${cards.length === 0
+            ? `<div class="kanban-empty">Drop cards here</div>`
+            : cards.map(b => buildPipeCard(b)).join('')
+          }
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function buildPipeCard(b) {
+    const typeClass = `type-${b.type || 'other'}`;
+    return `
+    <div class="pipe-card" draggable="true"
+         ondragstart="onDragStart(event,'${b.id}')"
+         id="pipe-${b.id}">
+      <div class="pipe-card-name">${esc(b.name)}</div>
+      <div class="pipe-card-meta">
+        ${b.phone ? `<span>${esc(b.phone)}</span>` : ''}
+        ${b.address ? `<span>${esc(b.address)}</span>` : ''}
+        ${b.notes ? `<span style="font-style:italic;opacity:0.7">${esc(b.notes)}</span>` : ''}
+      </div>
+      <span class="pipe-card-type ${typeClass}">${capitalize(b.type||'other')}</span>
+      <div class="pipe-card-actions">
+        <select class="status-sel status-${b.status}" style="flex:1;font-size:11px;"
+                onchange="movePipeCard('${b.id}',this.value)" aria-label="Status for ${esc(b.name)}">
+          ${PIPELINE_STATUSES.map(s =>
+            `<option value="${s.key}" ${b.status===s.key?'selected':''}>${s.label}</option>`
+          ).join('')}
+        </select>
+        <button class="btn small danger" style="padding:5px 9px;" onclick="deletePipeCard('${b.id}')" aria-label="Delete ${esc(b.name)}">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </button>
+      </div>
+    </div>`;
+  }
+
+  // Drag and drop
+  let dragId = null;
+  function onDragStart(e, id) {
+    dragId = id;
+    e.dataTransfer.effectAllowed = 'move';
+    setTimeout(() => { const el = document.getElementById('pipe-'+id); if (el) el.style.opacity = '0.4'; }, 0);
+  }
+  function onDragOver(e) {
+    e.preventDefault(); e.dataTransfer.dropEffect = 'move';
+    e.currentTarget.classList.add('drop-over');
+  }
+  function onDragLeave(e) { e.currentTarget.classList.remove('drop-over'); }
+  function onDrop(e, newStatus) {
+    e.preventDefault();
+    e.currentTarget.classList.remove('drop-over');
+    if (dragId) { movePipeCard(dragId, newStatus); dragId = null; }
+  }
+
+  function movePipeCard(id, newStatus) {
+    const data = loadPipeline();
+    const idx = data.findIndex(b => b.id === id);
+    if (idx === -1) return;
+    data[idx].status = newStatus;
+    savePipeline(data);
+    renderKanban();
+  }
+
+  function deletePipeCard(id) {
+    if (!confirm('Remove this business from the pipeline?')) return;
+    const data = loadPipeline().filter(b => b.id !== id);
+    savePipeline(data);
+    renderKanban();
+    showToast('Business removed', 'error');
+  }
+
+  function openAddBusiness() {
+    editingBizId = null;
+    ['biz-name','biz-phone','biz-address','biz-notes'].forEach(id => document.getElementById(id).value = '');
+    document.getElementById('biz-type').value = 'auto';
+    document.getElementById('biz-status').value = 'new';
+    const m = document.getElementById('addBizModal');
+    m.style.display = 'flex'; m.classList.add('open');
+    setTimeout(() => document.getElementById('biz-name').focus(), 50);
+  }
+
+  function closeAddBusiness(e) {
+    if (e && e.target !== e.currentTarget) return;
+    const m = document.getElementById('addBizModal');
+    m.style.display = 'none'; m.classList.remove('open');
+  }
+
+  function saveBusiness() {
+    const name = document.getElementById('biz-name').value.trim();
+    if (!name) { document.getElementById('biz-name').focus(); showToast('Business name is required', 'error'); return; }
+    const biz = {
+      id:      editingBizId || Date.now().toString(36) + Math.random().toString(36).slice(2),
+      name,
+      phone:   document.getElementById('biz-phone').value.trim(),
+      address: document.getElementById('biz-address').value.trim(),
+      type:    document.getElementById('biz-type').value,
+      status:  document.getElementById('biz-status').value,
+      notes:   document.getElementById('biz-notes').value.trim(),
+      created: editingBizId ? undefined : new Date().toISOString(),
+    };
+    const data = loadPipeline();
+    if (editingBizId) {
+      const idx = data.findIndex(b => b.id === editingBizId);
+      if (idx !== -1) data[idx] = { ...data[idx], ...biz };
+    } else { data.push(biz); }
+    savePipeline(data);
+    const m = document.getElementById('addBizModal');
+    m.style.display = 'none'; m.classList.remove('open');
+    renderKanban();
+    showToast(editingBizId ? 'Business updated' : `${name} added to pipeline`, 'success');
+    editingBizId = null;
+  }
+
+  // ── Toast ─────────────────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, type = '') {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.className = `show ${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = ''; }, 3500);
+  }
+
+  // ── Utils ──────────────────────────────────────────────────────────────────
+  function esc(str) { if (!str) return ''; const d = document.createElement('div'); d.textContent = str; return d.innerHTML; }
+  function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+
+  init();
+</script>
 </body>
 </html>
